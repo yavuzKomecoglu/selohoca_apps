@@ -80,16 +80,110 @@ export function trimCanvas(src: HTMLCanvasElement): HTMLCanvasElement {
   return out;
 }
 
-export interface ProcessOptions {
+export interface CleanOptions {
+  /** Beyaz kenarları kırp */
+  trim: boolean;
+  /** Gri/renkli zemini ve lekeleri beyaza çek, soluk yazıyı koyulaştır */
+  cleanBg?: boolean;
+  /** Kaynaktaki soru numarasını sil */
+  removeNumber?: boolean;
+}
+
+export interface ProcessOptions extends CleanOptions {
   rotation: Rotation;
   crop: NormRect | null;
-  trim: boolean;
 }
 
 export interface ProcessedImage {
   blob: Blob;
   width: number;
   height: number;
+  /** Kaynaktaki soru numarası bulunup silindi mi */
+  numberRemoved?: boolean;
+}
+
+/**
+ * Arka plan temizleme (yerinde). Histogramdan zemin parlaklığını bulur, beyaz noktayı
+ * zeminin biraz altına çeker (zemin → beyaz), çok açık renkleri tamamen beyaz yapar.
+ * Saf veri fonksiyonu: test edilebilir.
+ */
+export function cleanBackgroundData(data: Uint8ClampedArray): boolean {
+  const hist = new Uint32Array(256);
+  const step = Math.max(1, Math.floor(data.length / 4 / 400_000)) * 4;
+  for (let i = 0; i < data.length; i += step) {
+    hist[(0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]) | 0]++;
+  }
+  // Zemin: açık tonlardaki en kalabalık parlaklık
+  let bg = 255;
+  let peak = 0;
+  for (let v = 130; v < 256; v++) {
+    const c = hist[v] + (hist[v - 1] ?? 0) + (hist[v + 1] ?? 0);
+    if (c > peak) {
+      peak = c;
+      bg = v;
+    }
+  }
+  if (peak === 0) return false;
+  // Koyu uç: en koyu %0.5 (soluk yazıyı koyulaştırmak için), en fazla 70
+  let total = 0;
+  for (let v = 0; v < 256; v++) total += hist[v];
+  let acc = 0;
+  let black = 0;
+  for (let v = 0; v < 256; v++) {
+    acc += hist[v];
+    if (acc >= total * 0.005) {
+      black = Math.min(v, 70);
+      break;
+    }
+  }
+  const white = Math.max(black + 40, bg - 14);
+  const k = 255 / (white - black);
+  const lut = new Uint8ClampedArray(256);
+  for (let v = 0; v < 256; v++) lut[v] = (v - black) * k;
+  for (let i = 0; i < data.length; i += 4) {
+    const r = lut[data[i]];
+    const g = lut[data[i + 1]];
+    const b = lut[data[i + 2]];
+    if (0.299 * r + 0.587 * g + 0.114 * b > 232) {
+      data[i] = data[i + 1] = data[i + 2] = 255;
+    } else {
+      data[i] = r;
+      data[i + 1] = g;
+      data[i + 2] = b;
+    }
+  }
+  return true;
+}
+
+export function cleanBackground(c: HTMLCanvasElement) {
+  const ctx = c.getContext('2d', { willReadFrequently: true })!;
+  const img = ctx.getImageData(0, 0, c.width, c.height);
+  if (cleanBackgroundData(img.data)) ctx.putImageData(img, 0, 0);
+}
+
+/** Kırp → (zemin temizle) → (numara sil) → (kenar kırp). Girdi canvas'ı değiştirilebilir. */
+export async function cleanCanvas(c: HTMLCanvasElement, opts: CleanOptions): Promise<{ canvas: HTMLCanvasElement; numberRemoved: boolean }> {
+  if (opts.cleanBg) cleanBackground(c);
+  let numberRemoved = false;
+  if (opts.removeNumber) {
+    const { removeLeadingNumber } = await import('./numberDetect');
+    numberRemoved = await removeLeadingNumber(c);
+  }
+  return { canvas: opts.trim ? trimCanvas(c) : c, numberRemoved };
+}
+
+/**
+ * Bir canvas içindeki içeriğin (mürekkebin) sınırlarını normalize olarak döndürür.
+ * Seçimi soruya "oturtmak" (akıllı çerçeve) için kullanılır.
+ */
+export function contentRect(c: HTMLCanvasElement, padPx = 4): NormRect | null {
+  const ctx = c.getContext('2d', { willReadFrequently: true })!;
+  const { data } = ctx.getImageData(0, 0, c.width, c.height);
+  const copy = new Uint8ClampedArray(data);
+  cleanBackgroundData(copy);
+  const b = findTrimBounds(copy, c.width, c.height, 200, padPx);
+  if (!b) return null;
+  return [b.x / c.width, b.y / c.height, b.w / c.width, b.h / c.height];
 }
 
 /** Orijinalden kırp → döndür → kenar temizle. */
@@ -115,8 +209,8 @@ export async function processImage(original: Blob, opts: ProcessOptions): Promis
   ctx.drawImage(bmp, sx, sy, sw, sh, -sw / 2, -sh / 2, sw, sh);
   ctx.restore();
   bmp.close();
-  const out = opts.trim ? trimCanvas(c) : c;
-  return { blob: await canvasToPng(out), width: out.width, height: out.height };
+  const { canvas: out, numberRemoved } = await cleanCanvas(c, opts);
+  return { blob: await canvasToPng(out), width: out.width, height: out.height, numberRemoved };
 }
 
 const MAX_SIDE = 5000;

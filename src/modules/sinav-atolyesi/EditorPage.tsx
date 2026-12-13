@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { Button, IconButton, Kbd, Modal, Segmented, Spinner, cx } from '../../components/ui';
 import { NotFoundPage } from '../../pages/NotFoundPage';
+import { LogoMark } from '../../components/Logo';
 import { useElementSize } from '../../hooks/useElementSize';
 import { downloadBlob } from '../../lib/download';
 import { useEditor } from './store';
@@ -31,6 +32,7 @@ import { cloneQuestion, questionFromImage } from './core/questionFactory';
 import { exportProject } from './core/projectFile';
 import { slugify } from './core/slug';
 import { LIMITS } from './defaults';
+import { loadImportPrefs } from './prefs';
 import { ANSWER_OPTIONS, type AnswerOption, type BookletCode } from './types';
 import { A4Preview } from './components/A4Preview';
 import { QuestionList } from './components/QuestionList';
@@ -130,14 +132,16 @@ function Editor() {
         return;
       }
       setImporting(imgs.length);
+      const prefs = loadImportPrefs();
       const qs = [];
       try {
         for (const f of imgs.slice(0, room)) {
-          qs.push(await questionFromImage(f));
+          qs.push(await questionFromImage(f, prefs));
           setImporting((n) => n - 1);
         }
         addQuestions(qs);
-        toast.success(qs.length === 1 ? 'Soru eklendi' : `${qs.length} soru eklendi`);
+        const nr = qs.filter((q) => q.numberRemoved).length;
+        toast.success((qs.length === 1 ? 'Soru eklendi' : `${qs.length} soru eklendi`) + (nr ? ` · ${nr} eski numara silindi` : ''));
       } catch (e) {
         toast.error((e as Error).message);
         if (qs.length) addQuestions(qs);
@@ -274,6 +278,9 @@ function Editor() {
           <IconButton label="Sınavlarım">
             <ArrowLeft size={20} />
           </IconButton>
+        </Link>
+        <Link to="/" className="hidden sm:block" title="Selo Hoca ana sayfa">
+          <LogoMark size={32} />
         </Link>
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <input
@@ -434,7 +441,7 @@ function Editor() {
       </div>
 
       {/* ---------- Mobil alt sekmeler ---------- */}
-      <nav className="z-20 grid shrink-0 grid-cols-3 border-t border-ink-200 bg-white pb-safe lg:hidden">
+      <nav className="z-20 grid shrink-0 grid-cols-3 border-t border-ink-200 bg-white pb-safe-0 lg:hidden">
         {(
           [
             ['list', List, `Sorular (${exam.questions.length})`],

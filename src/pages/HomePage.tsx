@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, BookOpen, Clock, FileText, Plus, ShieldCheck } from 'lucide-react';
-import { Logo } from '../components/Logo';
+import { Logo, Mascot } from '../components/Logo';
 import { Button } from '../components/ui';
 import { MODULES } from '../modules/registry';
 import { listExams, loadTemplate, saveExam } from '../lib/db';
@@ -35,27 +35,38 @@ export function HomePage() {
       </header>
 
       <main className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
-        <section className="relative mt-2 overflow-hidden rounded-3xl bg-gradient-to-br from-brand-600 via-brand-600 to-violet-600 px-6 py-10 text-white shadow-xl shadow-brand-600/20 sm:px-12 sm:py-14">
+        <section className="relative mt-2 overflow-hidden rounded-3xl bg-gradient-to-br from-brand-600 via-brand-600 to-violet-600 text-white shadow-xl shadow-brand-600/20">
           <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-white/10 blur-2xl" />
           <div className="pointer-events-none absolute -bottom-24 right-24 h-64 w-64 rounded-full bg-amber-300/20 blur-3xl" />
-          <p className="mb-3 inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold backdrop-blur">
-            <span className="h-1.5 w-1.5 rounded-full bg-amber-300" /> Öğretmenin dijital atölyesi
-          </p>
-          <h1 className="max-w-2xl text-3xl font-extrabold leading-tight tracking-tight sm:text-5xl">
-            Sen dersini anlat hocam, <span className="text-amber-300">gerisini Selo halleder.</span>
-          </h1>
-          <p className="mt-4 max-w-xl text-base text-brand-100 sm:text-lg">
-            Elindeki PDF ve görsellerden dakikalar içinde baskıya hazır sınav kağıdı, kitapçıklar ve cevap anahtarı.
-          </p>
-          <div className="mt-7 flex flex-wrap gap-3">
-            <Button size="lg" className="bg-white text-brand-700 hover:bg-brand-50" icon={<Plus size={20} />} onClick={quickNew}>
-              Yeni sınav hazırla
-            </Button>
-            <Link to="/sinav-atolyesi">
-              <Button size="lg" className="bg-white/10 text-white ring-1 ring-white/30 hover:bg-white/20" icon={<FileText size={18} />}>
-                Sınavlarım
-              </Button>
-            </Link>
+          <div className="relative grid items-end md:grid-cols-[1fr_auto]">
+            <div className="px-6 pb-8 pt-8 sm:px-12 sm:py-14">
+              <div className="mb-4 flex items-center gap-3 md:hidden">
+                <Mascot head className="h-20 w-20 rounded-full bg-white/15 ring-2 ring-white/30" />
+                <p className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold backdrop-blur">
+                  <span className="h-1.5 w-1.5 rounded-full bg-amber-300" /> Öğretmenin dijital atölyesi
+                </p>
+              </div>
+              <p className="mb-3 hidden items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold backdrop-blur md:inline-flex">
+                <span className="h-1.5 w-1.5 rounded-full bg-amber-300" /> Öğretmenin dijital atölyesi
+              </p>
+              <h1 className="max-w-2xl text-3xl font-extrabold leading-tight tracking-tight sm:text-5xl">
+                Sen dersini anlat hocam, <span className="text-amber-300">gerisini Selo halleder.</span>
+              </h1>
+              <p className="mt-4 max-w-xl text-base text-brand-100 sm:text-lg">
+                Elindeki PDF ve görsellerden dakikalar içinde baskıya hazır sınav kağıdı, kitapçıklar ve cevap anahtarı.
+              </p>
+              <div className="mt-7 flex flex-wrap gap-3">
+                <Button size="lg" variant="ghost" className="bg-white text-brand-700 hover:bg-brand-50 hover:text-brand-800" icon={<Plus size={20} />} onClick={quickNew}>
+                  Yeni sınav hazırla
+                </Button>
+                <Link to="/sinav-atolyesi">
+                  <Button size="lg" variant="ghost" className="bg-white/10 text-white ring-1 ring-white/30 hover:bg-white/20 hover:text-white" icon={<FileText size={18} />}>
+                    Sınavlarım
+                  </Button>
+                </Link>
+              </div>
+            </div>
+            <Mascot className="hidden h-[340px] w-[340px] self-end object-contain drop-shadow-2xl md:block lg:mr-6 lg:h-[380px] lg:w-[380px]" />
           </div>
         </section>
 

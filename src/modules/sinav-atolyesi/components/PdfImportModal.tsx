@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { Check, ChevronLeft, ChevronRight, FileUp, Hand, Maximize2, MousePointerSquareDashed, Plus, Sparkles, X, ZoomIn, ZoomOut } from 'lucide-react';
-import { Button, IconButton, Kbd, Spinner, Toggle, cx } from '../../../components/ui';
+import { Check, ChevronLeft, ChevronRight, FileUp, Hand, Maximize2, MousePointerSquareDashed, Plus, SlidersHorizontal, X, ZoomIn, ZoomOut } from 'lucide-react';
+import { Button, IconButton, Kbd, Spinner, cx } from '../../../components/ui';
 import { useElementSize } from '../../../hooks/useElementSize';
 import { useMedia } from '../../../hooks/useMedia';
 import { openPdf, renderPage, renderRegion, type PDFDocumentProxy, type PDFPageProxy } from '../core/pdfImport';
-import { trimCanvas } from '../core/image';
+import { cleanCanvas, contentRect } from '../core/image';
+import { warmUpOcr } from '../core/numberDetect';
+import { loadImportPrefs, saveImportPrefs, type ImportPrefs } from '../prefs';
+import { ImportOptions } from './ImportOptions';
 import { questionFromCanvas } from '../core/questionFactory';
 import { PDF_CROP_DPI } from '../defaults';
 import { useEditor } from '../store';
@@ -21,7 +24,13 @@ export function PdfImportModal({ initialFile, onClose }: { initialFile?: File; o
   const [page, setPage] = useState<PDFPageProxy | null>(null);
   const [zoom, setZoom] = useState(1);
   const [sel, setSel] = useState<NormRect | null>(null);
-  const [trim, setTrim] = useState(true);
+  const [prefs, setPrefsState] = useState<ImportPrefs>(loadImportPrefs);
+  const setPrefs = (p: ImportPrefs) => {
+    setPrefsState(p);
+    saveImportPrefs(p);
+  };
+  const [optsOpen, setOptsOpen] = useState(false);
+  const [snapping, setSnapping] = useState(false);
   const [adding, setAdding] = useState(false);
   const [added, setAdded] = useState(0);
   const [preview, setPreview] = useState<string | null>(null);
@@ -100,9 +109,9 @@ export function PdfImportModal({ initialFile, onClose }: { initialFile?: File; o
     let alive = true;
     const t = setTimeout(async () => {
       try {
-        let c = await renderRegion(page, sel, 110);
-        if (trim) c = trimCanvas(c);
-        if (alive) setPreview(c.toDataURL('image/png'));
+        const c = await renderRegion(page, sel, 150);
+        const { canvas } = await cleanCanvas(c, prefs);
+        if (alive) setPreview(canvas.toDataURL('image/png'));
       } catch {
         /* yok say */
       }
@@ -111,7 +120,36 @@ export function PdfImportModal({ initialFile, onClose }: { initialFile?: File; o
       alive = false;
       clearTimeout(t);
     };
-  }, [page, sel, trim]);
+  }, [page, sel, prefs]);
+
+  // Numara silme açıksa OCR'ı önceden yükle
+  useEffect(() => {
+    if (prefs.removeNumber) warmUpOcr();
+  }, [prefs.removeNumber]);
+
+  // Akıllı çerçeve: seçimi bırakınca içerikteki sorunun sınırlarına oturt
+  const snap = useCallback(
+    async (r: NormRect) => {
+      if (!page || !prefs.autoSnap) return;
+      setSnapping(true);
+      try {
+        const c = await renderRegion(page, r, 72);
+        const b = contentRect(c, 2);
+        if (!b) return;
+        // ~1 mm pay bırak
+        const mx = 3 / c.width;
+        const my = 3 / c.height;
+        const x = Math.max(0, r[0] + (b[0] - mx) * r[2]);
+        const y = Math.max(0, r[1] + (b[1] - my) * r[3]);
+        const x2 = Math.min(1, r[0] + (b[0] + b[2] + mx) * r[2]);
+        const y2 = Math.min(1, r[1] + (b[1] + b[3] + my) * r[3]);
+        setSel([x, y, x2 - x, y2 - y]);
+      } finally {
+        setSnapping(false);
+      }
+    },
+    [page, prefs.autoSnap],
+  );
 
   const existing = useMemo(
     () =>
@@ -127,17 +165,17 @@ export function PdfImportModal({ initialFile, onClose }: { initialFile?: File; o
     setAdding(true);
     try {
       const canvas = await renderRegion(page, sel, PDF_CROP_DPI);
-      const q = await questionFromCanvas(canvas, { trim, dpi: PDF_CROP_DPI, source: { fileName, page: pageNum, rect: sel } });
+      const q = await questionFromCanvas(canvas, { ...prefs, dpi: PDF_CROP_DPI, source: { fileName, page: pageNum, rect: sel } });
       addQuestions([q]);
       setAdded((n) => n + 1);
       setSel(null);
-      toast.success('Soru eklendi', { duration: 1200 });
+      toast.success(q.numberRemoved ? 'Soru eklendi · eski numarası silindi' : 'Soru eklendi', { duration: 1400 });
     } catch (e) {
       toast.error((e as Error).message || 'Soru eklenemedi');
     } finally {
       setAdding(false);
     }
-  }, [page, sel, adding, trim, fileName, pageNum, addQuestions]);
+  }, [page, sel, adding, prefs, fileName, pageNum, addQuestions]);
 
   // Klavye: Enter ekle, Esc seçimi temizle, ←/→ sayfa
   useEffect(() => {
@@ -256,7 +294,7 @@ export function PdfImportModal({ initialFile, onClose }: { initialFile?: File; o
               <div className="p-4" style={{ width: cssWidth + 32 > area.width ? cssWidth + 32 : undefined }}>
                 <div className="relative mx-auto bg-white shadow-paper" style={{ width: cssWidth }}>
                   <canvas ref={canvasRef} className="block" />
-                  <SelectionOverlay rect={sel} onChange={setSel} existing={existing} enabled={selecting} />
+                  <SelectionOverlay rect={sel} onChange={setSel} onCommit={snap} existing={existing} enabled={selecting} />
                 </div>
               </div>
             )}
@@ -279,19 +317,10 @@ export function PdfImportModal({ initialFile, onClose }: { initialFile?: File; o
                     {preview ? <img src={preview} alt="" className="max-h-72 max-w-full object-contain" /> : <span className="px-4 text-center text-xs text-ink-400">Sayfada bir alan seçtiğinde burada görünür</span>}
                   </div>
                 </div>
-                <Toggle
-                  checked={trim}
-                  onChange={setTrim}
-                  label={
-                    <span className="inline-flex items-center gap-1.5">
-                      <Sparkles size={14} className="text-brand-500" /> Kenarları temizle
-                    </span>
-                  }
-                  hint="Seçimin etrafındaki beyaz boşluğu atar"
-                />
-                <Button variant="primary" size="lg" className="w-full" disabled={!sel || adding} onClick={add} icon={adding ? <Spinner /> : <Plus size={18} />}>
+                <Button variant="primary" size="lg" className="w-full" disabled={!sel || adding || snapping} onClick={add} icon={adding ? <Spinner /> : <Plus size={18} />}>
                   Soru olarak ekle
                 </Button>
+                <ImportOptions value={prefs} onChange={setPrefs} />
                 <div className="space-y-1.5 rounded-xl bg-ink-50 p-3 text-xs text-ink-500">
                   <p className="flex justify-between">
                     <span>Ekle</span> <Kbd>Enter</Kbd>
@@ -314,9 +343,14 @@ export function PdfImportModal({ initialFile, onClose }: { initialFile?: File; o
           )}
         </div>
 
+        {doc && optsOpen && (
+          <div className="animate-pop border-t border-ink-100 bg-white px-4 py-2 lg:hidden">
+            <ImportOptions value={prefs} onChange={setPrefs} />
+          </div>
+        )}
         {/* Mobil / tablet alt çubuk */}
         {doc && (
-          <div className="flex items-center gap-2 border-t border-ink-100 bg-white px-3 py-2.5 pb-safe lg:hidden">
+          <div className="flex items-center gap-2 border-t border-ink-100 bg-white px-3 pt-2.5 pb-safe-sm lg:hidden">
             {coarse && (
               <IconButton label={panMode ? 'Seçim moduna geç' : 'Kaydırma moduna geç'} active={!panMode} onClick={() => setPanMode((v) => !v)}>
                 {panMode ? <Hand size={18} /> : <MousePointerSquareDashed size={18} />}
@@ -325,16 +359,15 @@ export function PdfImportModal({ initialFile, onClose }: { initialFile?: File; o
             <div className="checker flex h-11 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-ink-200 bg-white">
               {preview && <img src={preview} alt="" className="max-h-10 max-w-full object-contain" />}
             </div>
-            <label className="flex items-center gap-1.5 text-xs font-medium text-ink-600">
-              <input type="checkbox" checked={trim} onChange={(e) => setTrim(e.target.checked)} className="h-4 w-4 accent-brand-600" />
-              Kenar temizle
-            </label>
+            <IconButton label="Temizlik seçenekleri" active={optsOpen} onClick={() => setOptsOpen((v) => !v)}>
+              <SlidersHorizontal size={18} />
+            </IconButton>
             {sel && (
               <IconButton label="Seçimi iptal" onClick={() => setSel(null)}>
                 <X size={18} />
               </IconButton>
             )}
-            <Button variant="primary" className="ml-auto" disabled={!sel || adding} onClick={add} icon={adding ? <Spinner /> : <Plus size={18} />}>
+            <Button variant="primary" className="ml-auto" disabled={!sel || adding || snapping} onClick={add} icon={adding ? <Spinner /> : <Plus size={18} />}>
               Ekle
             </Button>
           </div>

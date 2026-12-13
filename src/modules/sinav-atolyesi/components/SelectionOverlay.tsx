@@ -20,14 +20,24 @@ export function SelectionOverlay({
   onChange,
   existing = [],
   enabled = true,
+  onCommit,
 }: {
   rect: NormRect | null;
   onChange: (r: NormRect | null) => void;
+  /** Sürükleme bittiğinde (çizim, taşıma, boyutlandırma) son dikdörtgenle çağrılır. */
+  onCommit?: (r: NormRect) => void;
   existing?: { rect: NormRect; label: string }[];
   enabled?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const drag = useRef<Drag | null>(null);
+  // Son dikdörtgen: bırakma anında React henüz yeniden çizmemiş olabilir
+  const latest = useRef<NormRect | null>(rect);
+  latest.current = rect;
+  const emit = (r: NormRect | null) => {
+    latest.current = r;
+    onChange(r);
+  };
 
   const point = (e: React.PointerEvent) => {
     const b = ref.current!.getBoundingClientRect();
@@ -47,7 +57,7 @@ export function SelectionOverlay({
       drag.current = { mode: 'move', ox: p.x, oy: p.y, start: rect };
     } else {
       drag.current = { mode: 'new', ox: p.x, oy: p.y };
-      onChange([p.x, p.y, 0, 0]);
+      emit([p.x, p.y, 0, 0]);
     }
   };
 
@@ -56,10 +66,10 @@ export function SelectionOverlay({
     if (!d) return;
     const p = point(e);
     if (d.mode === 'new') {
-      onChange([Math.min(d.ox, p.x), Math.min(d.oy, p.y), Math.abs(p.x - d.ox), Math.abs(p.y - d.oy)]);
+      emit([Math.min(d.ox, p.x), Math.min(d.oy, p.y), Math.abs(p.x - d.ox), Math.abs(p.y - d.oy)]);
     } else if (d.mode === 'move') {
       const [x, y, w, h] = d.start;
-      onChange([clamp01(Math.min(1 - w, x + p.x - d.ox)), clamp01(Math.min(1 - h, y + p.y - d.oy)), w, h]);
+      emit([clamp01(Math.min(1 - w, x + p.x - d.ox)), clamp01(Math.min(1 - h, y + p.y - d.oy)), w, h]);
     } else {
       const [x, y, w, h] = d.start;
       let x0 = x;
@@ -70,13 +80,17 @@ export function SelectionOverlay({
       if (d.corner.includes('e')) x1 = p.x;
       if (d.corner.includes('n')) y0 = p.y;
       if (d.corner.includes('s')) y1 = p.y;
-      onChange([Math.min(x0, x1), Math.min(y0, y1), Math.abs(x1 - x0), Math.abs(y1 - y0)]);
+      emit([Math.min(x0, x1), Math.min(y0, y1), Math.abs(x1 - x0), Math.abs(y1 - y0)]);
     }
   };
 
   const onUp = () => {
-    if (drag.current && rect && (rect[2] < 0.01 || rect[3] < 0.005)) onChange(null);
+    if (!drag.current) return;
     drag.current = null;
+    const r = latest.current;
+    if (!r) return;
+    if (r[2] < 0.01 || r[3] < 0.005) emit(null);
+    else onCommit?.(r);
   };
 
   const pct = (v: number) => `${v * 100}%`;

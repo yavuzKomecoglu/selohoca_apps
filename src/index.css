@@ -86,7 +86,14 @@ input[type='range'] {
   accent-color: var(--color-brand-600);
 }
 
+/* Alt çubuklar: en az verilen boşluk, iPhone ev çubuğu varsa daha fazlası */
 .pb-safe {
+  padding-bottom: max(0.875rem, env(safe-area-inset-bottom));
+}
+.pb-safe-sm {
+  padding-bottom: max(0.625rem, env(safe-area-inset-bottom));
+}
+.pb-safe-0 {
   padding-bottom: env(safe-area-inset-bottom);
 }
 

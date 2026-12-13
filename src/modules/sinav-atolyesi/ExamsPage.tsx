@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
-import { ArrowLeft, Copy, Download, FileStack, MoreVertical, Pencil, Plus, Trash2, Upload } from 'lucide-react';
-import { Logo } from '../../components/Logo';
+import { ArrowLeft, Copy, Download, MoreVertical, Pencil, Plus, Trash2, Upload } from 'lucide-react';
+import { Logo, Mascot } from '../../components/Logo';
 import { Button, IconButton, Modal, TextInput, cx } from '../../components/ui';
 import { collectGarbage, deleteExam, getExam, listExams, loadTemplate, saveExam } from '../../lib/db';
 import { downloadBlob } from '../../lib/download';
@@ -111,9 +111,7 @@ export default function ExamsPage() {
 
         {exams === null ? null : exams.length === 0 ? (
           <div className="flex flex-col items-center rounded-3xl border-2 border-dashed border-ink-200 bg-white px-6 py-16 text-center">
-            <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-brand-50 text-brand-600">
-              <FileStack size={30} />
-            </span>
+            <Mascot head className="h-24 w-24 rounded-full bg-brand-50 ring-4 ring-brand-100" />
             <h2 className="mt-4 text-lg font-bold text-ink-900">Henüz sınav yok</h2>
             <p className="mt-1 max-w-sm text-sm text-ink-500">
               İlk sınavını oluştur; PDF’den soruları kırp ya da ekran görüntülerini yapıştır. Gerisini Selo halleder.

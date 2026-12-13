@@ -69,6 +69,9 @@ export function createQuestion(p: {
   dpi: number;
   originalBlobId?: string;
   trim?: boolean;
+  cleanBg?: boolean;
+  removeNumber?: boolean;
+  numberRemoved?: boolean;
   source?: Question['source'];
 }): Question {
   return {
@@ -79,6 +82,9 @@ export function createQuestion(p: {
     heightPx: p.heightPx,
     dpi: p.dpi,
     trim: p.trim ?? true,
+    cleanBg: p.cleanBg ?? false,
+    removeNumber: p.removeNumber ?? false,
+    numberRemoved: p.numberRemoved ?? false,
     rotation: 0,
     crop: null,
     answer: null,

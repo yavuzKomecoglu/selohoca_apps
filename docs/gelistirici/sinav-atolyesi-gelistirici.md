@@ -54,6 +54,7 @@ Gereksinimler: Node 20+ ve güncel bir Chromium/Firefox/Safari.
 | PDF yazma | pdf-lib + @pdf-lib/fontkit | Noto Sans gömülür |
 | Sürükle-bırak | @dnd-kit | Soru listesi |
 | ZIP | JSZip | |
+| OCR | tesseract.js | Yalnızca soru numarası doğrulaması; tembel yüklenir, çekirdek ve dil verisi jsDelivr CDN'den gelir |
 | Kılavuz | marked | `/kilavuz` rotası, markdown'ı `?raw` ile içe alır |
 | Test | vitest | `core/__tests__` |
 
@@ -69,8 +70,10 @@ Ağır kütüphaneler (pdf.js, pdf-lib, fontkit) **tembel yüklenir**. Ana sayfa
 │  ├─ gelistirici/sinav-atolyesi-gelistirici.md  # bu dosya
 │  └─ kilavuz/sinav-atolyesi-kullanim-kilavuzu.md # kullanıcı kılavuzu (uygulamada /kilavuz)
 ├─ public/
-│  ├─ favicon.svg
+│  ├─ favicon*.png, apple-touch-icon.png, site.webmanifest
+│  ├─ brand/                                    # maskot (selo-mascot, selo-head), logo-mark, PWA ikonları
 │  └─ fonts/NotoSans-{Regular,Bold}.ttf        # önizleme + PDF için (OFL lisanslı)
+├─ assets/brand/selo-maskot-orijinal.png        # maskotun kaynak dosyası (yayınlanmaz)
 ├─ src/
 │  ├─ main.tsx, App.tsx                         # giriş, rotalar (lazy)
 │  ├─ index.css                                 # Tailwind tema (brand/ink renkleri)
@@ -122,7 +125,8 @@ Question {
   originalBlobId,                         // ilk alınan PNG — asla değişmez
   imageBlobId, widthPx, heightPx,         // düzenlenmiş, kullanılan PNG
   dpi,                                    // baskı boyutu = widthPx / dpi * 25.4 mm
-  trim, rotation, crop,                   // tahribatsız düzenleme ayarları
+  trim, cleanBg?, removeNumber?, rotation, crop,  // tahribatsız düzenleme ayarları
+  numberRemoved?,                         // son işlemde eski numara bulunup silindi mi
   answer, scale, fullWidth, solutionSpaceMm, breakBefore, linkedToPrev,
   source?: { fileName, page, rect }       // PDF kaynağı (normalize koordinat)
 }
@@ -207,10 +211,35 @@ Kayan nokta hatalarına karşı karşılaştırmalarda `EPS = 0.01` mm kullanıl
 - Kırpma, ekran görüntüsünden yapılmaz. `renderRegion(page, rect, 300)` sayfayı `scale = 300/72` ile ve `transform` ofsetiyle çizer; böylece yalnızca seçilen bölge 300 DPI'da render edilir.
 - `SelectionOverlay` pointer events kullanır, yani fare, kalem ve dokunmatiği aynı kodla destekler. Mobilde kaydırma/seçim modu arasında geçiş yapılabilir.
 
+### İşlem hattı
+
+Her düzenleme orijinalden yeniden üretilir: **kırp → döndür → zemin temizle → numara sil → kenar kırp** (`processImage` / `cleanCanvas`). Soru alma tercihleri (`prefs.ts`: `trim`, `cleanBg`, `removeNumber`, `autoSnap`) `localStorage`'da tutulur ve PDF, yükleme ve yapıştırma yollarının hepsinde kullanılır.
+
 ### Görsel işlemleri (`core/image.ts`)
+
+- `cleanBackgroundData`: Parlaklık histogramında açık tonlardaki tepe noktası zemin kabul edilir. Beyaz nokta zeminin ~14 birim altına, siyah nokta en koyu %0,5'e çekilir (en fazla 70). Ardından bir LUT ile seviye germe uygulanır ve gerilmiş parlaklığı 232'nin üstündeki pikseller saf beyaz yapılır. Sonuç: gri tarama, açık sarı/mavi kutu zeminleri → beyaz; soluk yazı → koyu.
+- `contentRect`: Akıllı çerçeve için kullanılır. Bölge düşük çözünürlükte (72 DPI) çizilir, kopyası temizlenir, `findTrimBounds` ile mürekkebin sınırları bulunur.
+  - `SelectionOverlay.onCommit` sürükleme bitince **son** dikdörtgeni verir (ref'te tutulur). Böylece bırakma anında React henüz yeniden çizmemişse eski bir dikdörtgen kullanılmaz.
 
 - `findTrimBounds`: Gri tonu 235'in altındaki pikselleri "mürekkep" sayar ve etrafına pay bırakır. Şeffaf pikseller beyaz kabul edilir. Tamamen beyaz görselde `null` döner. Saf bir fonksiyondur ve test edilmiştir.
 - `normalizeImage`: Yüklenen görseli beyaz zeminli PNG'ye çevirir. Uzun kenarı 5000 px'i aşarsa küçültür.
+
+### Eski soru numarasını silme (`core/numberDetect.ts`)
+
+1. **Satırlar.** `rowBands` mürekkepli satır bantlarını bulur. Yalnızca çok küçük ve çok yakın bantlar (İ noktası, şapka, çengel) komşu satırla birleştirilir. Metin satırı ile altındaki kutu/şekil ayrı kalır.
+2. **Adaylar.** `findLeadingTokens`, ilk satırın başındaki mürekkep parçalarının ilk 4 boşluğa kadarki birikimli hâllerini aday olarak döndürür (en uzundan kısaya). Kalın fontta "1" ile "2" arası kelime boşluğu kadar açılabildiği için tek bir eşik kullanılmaz. Genişliği yüksekliğinin 3,6 katını aşan parça numara sayılmaz.
+3. **Nokta tespiti.** `endsWithDot`: son bileşen taban çizgisine yakın küçük bir lekeyse "12." gibi bir numaradır. OCR noktayı sık kaçırdığı için bu bilgi kararda kullanılır.
+4. **Karar (`decide`, saf ve test edilmiş):**
+
+   | Durum | Silinir mi? |
+   |---|---|
+   | OCR (rakam + `.)-:` beyaz listesi, tek kelime modu) `12.` / `3)` gibi noktalamalı sayı okudu | Evet |
+   | OCR yalın sayı (`5`) okudu | Yalnızca geometrik nokta, asılı girinti, satır sonu ya da geniş boşluk varsa. Böylece "5 kg elma…" korunur. |
+   | OCR yüklenemedi (çevrimdışı) | Yalnızca asılı girinti düzeninde |
+
+5. **Silme.** Numara beyazla örtülür ve sonra kenar kırpma uygulanır.
+
+OCR worker'ı (`tesseract.js`) ilk kullanımda oluşturulur; PDF penceresinde seçenek açıksa `warmUpOcr()` ile önceden ısıtılır. Yalnızca birkaç yüz piksellik numara kırpıntısı işlenir, hiçbir veri dışarı gönderilmez. Çekirdek ve `eng` dil verisi CDN'den indirilir.
 
 ### Dışa aktarma (`core/pdfExport.ts`)
 
@@ -254,8 +283,12 @@ npm test
 | `core/__tests__/layout.test.ts` | Sıra, sütun okuma sırası, soru bölünmemesi, tam genişlik, manuel geçiş (boş sayfa yok), taşma küçültme, ölçek, alt bilgi |
 | `core/__tests__/booklet.test.ts` | A ana sıra, determinizm, kitapçıkların farklılığı, bağlı blokların korunması, tek soruda kopya uyarısı, cevap anahtarı ve eşleştirme doğruluğu |
 | `core/__tests__/misc.test.ts` | Beyaz kenar algoritması, Türkçe dosya adı (slug) |
+| `core/__tests__/numberDetect.test.ts` | Numara adayı bulma, İ noktası birleştirme, satır/kutu ayrımı, nokta tespiti, karar kuralları ("5 kg" korunur), arka plan temizleme |
 
-UI için otomatik test yoktur. Geliştirme sırasında puppeteer ile uçtan uca bir senaryo elle çalıştırıldı: yapıştırma, PDF'den 300 DPI kırpma, klavyeyle cevap girme, A/B/C + cevap anahtarı indirme, yeniden yükledikten sonra kalıcılık ve mobil görünüm.
+UI için otomatik test yoktur. Geliştirme sırasında puppeteer ile iki uçtan uca senaryo elle çalıştırıldı:
+
+1. Yapıştırma, PDF'den 300 DPI kırpma, klavyeyle cevap girme, A/B/C + cevap anahtarı indirme, yeniden yükledikten sonra kalıcılık ve mobil görünüm.
+2. Gri sayfa zemini ve sarı/mavi kutulu bir PDF'te geniş seçim → akıllı çerçeve, arka plan temizleme ve "7." "8." "12." "3)" numaralarının silinmesi ("5 kg" korunarak).
 
 ### Elle kontrol listesi (sürüm öncesi)
 
@@ -292,6 +325,9 @@ Alternatif olarak GitHub deposunu Vercel'e bağlayın; her push otomatik dağıt
 - Taranmış (görsel tabanlı) PDF'lerde gerçek çözünürlük düşük olabilir. 300 DPI render ayrıntı yaratmaz.
 - Şifreli PDF'ler desteklenmez.
 - Bir PDF yeniden açılmadıkça daha önce eklenen bölgeler yalnızca aynı dosya adına göre işaretlenir.
+- Daire/renkli kutu içindeki ya da "Soru 5" biçimindeki numaralar otomatik silinmez. Kullanıcı elle kırpar.
+- Numara silindikten sonra ilk satır, numaranın genişliği kadar içeride başlayabilir.
+- Arka plan temizleme açık gri tonlu grafik dolgularını da beyazlatabilir. Bu yüzden soru bazında kapatılabilir.
 - `.selo.json` dosyası görselleri base64 olarak taşır. 100 soruda yaklaşık 30–60 MB olabilir.
 
 ### Faz 2 adayları (analiz dokümanından)

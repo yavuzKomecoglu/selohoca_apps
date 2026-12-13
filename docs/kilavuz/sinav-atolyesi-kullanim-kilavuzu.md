@@ -80,18 +80,27 @@ Bilgisayarda ekran üç bölümdür:
 **PDF'den al** düğmesi tam ekran bir pencere açar.
 
 - **Sayfa seçmek:** Soldaki küçük sayfa resimlerine tıkla, üstteki **‹ ›** oklarını ya da klavyede **← →** tuşlarını kullan.
-- **Soruyu seçmek:** Sayfada sorunun sol üst köşesinden sağ alt köşesine doğru sürükle.
+- **Soruyu seçmek:** Sayfada sorunun sol üst köşesinden sağ alt köşesine doğru sürükle. **Rahat, geniş seçebilirsin.** Fareyi bıraktığın an **akıllı çerçeve** seçimi sorunun tam sınırlarına oturtur.
   - Seçimi **köşelerinden** tutup büyütebilir/küçültebilirsin.
   - **İçinden** tutup taşıyabilirsin.
   - Yeniden çizmek için boş bir yere sürükle, iptal için **Esc**'e bas.
 - **Önizleme:** Sağda seçtiğin alanın kağıtta nasıl görüneceğini görürsün.
-- **Kenarları temizle** açıkken seçimin etrafındaki beyaz boşluk otomatik atılır. Seçimi biraz geniş yapman yeterli; Selo sıkıştırır.
+- **Temizlik seçenekleri** (sağ panelde; telefonda alttaki ayar simgesinde). Seçimlerin bu tarayıcıda hatırlanır.
+
+  | Seçenek | Ne yapar? |
+  |---|---|
+  | **Akıllı çerçeve** | Geniş çizdiğin seçimi sorunun etrafına sıkıca oturtur. |
+  | **Arka planı temizle** | Taranmış kağıdın grisini, renkli kutu zeminlerini ve lekeleri beyaza çeker; soluk yazıyı koyulaştırır. Kağıt temiz ve fotokopi dostu çıkar. |
+  | **Eski soru numarasını sil** | Kaynak kitaptaki "2." gibi numarayı siler. Böylece sınav kağıdında yalnızca **yeni** numara görünür. |
+  | **Kenarları kırp** | Etraftaki beyaz boşluğu atar. |
 - **Soru olarak ekle** (veya **Enter**) soruyu ekler. Pencere kapanmaz; aynı sayfadan veya başka sayfalardan seçmeye devam edebilirsin.
 - Eklediğin sorular sayfada **yeşil çerçeve** ve soru numarasıyla işaretlenir. Böylece aynı soruyu iki kez almazsın. Küçük sayfa resimlerinde de o sayfadan kaç soru aldığın görünür.
 - **Başka PDF** ile pencereyi kapatmadan farklı bir kaynağa geçebilirsin.
 - İşin bitince **Bitti**'ye tıkla.
 
 > 📐 Selo, soruyu ekrandaki görüntüden değil, **PDF'in aslından 300 DPI** çözünürlükte yeniden alır. Bu sayede baskıda yazılar keskin çıkar.
+
+> 🔢 **Eski numara nasıl bulunur?** Selo, sorunun ilk satırının başındaki kısa ifadeyi okur. Yalnızca gerçekten bir soru numarası olduğundan emin olursa siler; örneğin "12.", "3)" ya da "4-". "5 kg elma…" gibi bir sayıyla başlayan sorularda sayıya dokunmaz. Numara silindiğinde bildirimde "eski numarası silindi" yazar. Soru ayarlarında da ✓ işaretiyle görünür. Bu özellik ilk kullanımda küçük bir okuma modülü indirir (birkaç saniye). Görsellerin kendisi hiçbir yere gönderilmez.
 
 > 🔍 Küçük yazılı sayfalarda **+** ile yakınlaştırarak daha hassas seçim yapabilirsin.
 
@@ -114,6 +123,8 @@ Görüntü anında soru olarak eklenir.
 
 Bilgisayarındaki görselleri veya bir PDF'i editörün üzerine sürükleyip bırak. Görseller soru olarak eklenir, PDF ise soru alma penceresinde açılır.
 
+Yüklenen, yapıştırılan ve sürüklenen görsellere de PDF penceresindeki temizlik seçenekleri (arka plan, eski numara, kenar) aynen uygulanır.
+
 > ℹ️ Yeni sorular, **seçili sorunun hemen arkasına** eklenir. Seçili soru yoksa listenin sonuna eklenir. Araya soru eklemek için önce bir soru seç.
 
 ---
@@ -133,8 +144,10 @@ Soru numaraları sıraya göre kendiliğinden güncellenir.
 | Araç | Ne yapar? |
 |---|---|
 | **Sola / sağa döndür** | Yan taranmış soruyu 90° çevirir. |
-| **Kırp** | Görselin istemediğin kısmını keser. Örneğin kaynak kitaptaki eski soru numarasını kesmek için kullanılır. |
+| **Kırp** | Görselin istemediğin kısmını keser. Akıllı çerçeve burada da çalışır: geniş seç, Selo içeriğe oturtsun. |
 | **Orijinale dön** | Tüm düzenlemeleri geri alır, soruyu ilk eklendiği hâline döndürür. |
+| **Arka planı temizle** | Gri/renkli zemini beyaza çeker. Açık gri tonlu bir grafiği soluklaştırırsa kapat. |
+| **Eski soru numarasını sil** | Kaynaktaki numarayı siler. Altındaki not, numaranın bulunup bulunmadığını söyler. Bulunamadıysa **Kırp** ile elle kesebilirsin. |
 | **Beyaz kenarları temizle** | Etraftaki boşluğu otomatik kırpar. İstersen kapatabilirsin. |
 
 Düzenlemeler asıl görseli hiçbir zaman bozmaz. İstediğin an *Orijinale dön* diyebilirsin.
@@ -302,7 +315,10 @@ Sınavlar tarayıcıya özeldir. Yedek indir → diğer bilgisayarda İçe aktar
 PDF'den alınan sorular genellikle nettir. Ekran görüntülerinde ise görüntüyü alırken ekranı yakınlaştır. Soru ayarlarındaki DPI değeri 150'nin üzerindeyse baskı iyi olur.
 
 **Soru numarası iki kez görünüyor (kitaptaki numara + Selo'nun numarası).**
-Soru ayarlarında **Kırp** ile kitaptaki eski numarayı kes. Ya da PDF'ten seçerken numarayı dışarıda bırak.
+Soru ayarlarında **Eski soru numarasını sil** seçeneğini aç. Numara bir daire veya renkli kutu içindeyse otomatik bulunamayabilir. Bu durumda **Kırp** ile elle kes ya da PDF'ten seçerken numarayı dışarıda bırak.
+
+**Arka plan temizlenince grafikteki açık renkler kayboldu.**
+O soru için **Arka planı temizle**'yi kapat. Diğer sorular etkilenmez.
 
 **"Önceki sayfaya göre…" gibi birbirine bağlı sorular kitapçıkta ayrılıyor.**
 İkinci (ve sonraki) soruda **Önceki soruya bağlı**'yı aç.

@@ -113,7 +113,7 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         className={cx(
-          'animate-pop flex w-full flex-col bg-white shadow-2xl',
+          'animate-pop flex w-full flex-col overflow-hidden bg-white shadow-2xl',
           fullScreen ? 'h-full sm:h-[94vh] sm:max-w-[1400px] sm:rounded-2xl' : cx('max-h-[92vh] rounded-t-2xl sm:rounded-2xl', widths[size]),
         )}
       >
@@ -126,7 +126,7 @@ export function Modal({
           </div>
         )}
         <div className="scroll-thin min-h-0 flex-1 overflow-auto">{children}</div>
-        {footer && <div className="flex flex-wrap items-center justify-end gap-2 border-t border-ink-100 px-5 py-3 pb-safe">{footer}</div>}
+        {footer && <div className="pb-safe flex flex-wrap items-center justify-end gap-2 border-t border-ink-100 bg-ink-50/60 px-5 pt-3.5">{footer}</div>}
       </div>
     </div>
   );

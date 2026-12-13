@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { AlertTriangle, ArrowDown, ArrowUp, Copy, Crop, RotateCcw, RotateCw, Sparkles, Trash2, Undo2 } from 'lucide-react';
+import { AlertTriangle, ArrowDown, ArrowUp, CheckCircle2, Copy, Crop, Eraser, Hash, RotateCcw, RotateCw, Sparkles, Trash2, Undo2 } from 'lucide-react';
 import { Button, IconButton, RangeField, Section, Segmented, Spinner, Toggle, cx } from '../../../components/ui';
 import { useBlobUrl } from '../../../hooks/useBlobUrl';
 import { useEditor } from '../store';
@@ -23,7 +23,7 @@ export function QuestionSettings({ q, index, overflow, printedWidthMm }: { q: Qu
   const total = exam.questions.length;
   const options = ANSWER_OPTIONS.slice(0, exam.layout.optionCount);
 
-  const edit = async (patch: Partial<Pick<Question, 'rotation' | 'crop' | 'trim'>>) => {
+  const edit = async (patch: Partial<Pick<Question, 'rotation' | 'crop' | 'trim' | 'cleanBg' | 'removeNumber'>>) => {
     setBusy(true);
     try {
       const next = { ...q, ...patch };
@@ -136,10 +136,42 @@ export function QuestionSettings({ q, index, overflow, printedWidthMm }: { q: Qu
           <ToolBtn label="Kırp" onClick={() => setCropOpen(true)} disabled={busy}>
             <Crop size={18} />
           </ToolBtn>
-          <ToolBtn label="Orijinale dön" onClick={() => edit({ rotation: 0, crop: null, trim: false })} disabled={busy}>
+          <ToolBtn label="Orijinale dön" onClick={() => edit({ rotation: 0, crop: null, trim: false, cleanBg: false, removeNumber: false })} disabled={busy}>
             <Undo2 size={18} />
           </ToolBtn>
         </div>
+        <Toggle
+          checked={!!q.cleanBg}
+          onChange={(v) => edit({ cleanBg: v })}
+          label={
+            <span className="inline-flex items-center gap-1.5">
+              <Eraser size={14} className="text-brand-500" /> Arka planı temizle
+            </span>
+          }
+          hint="Gri/renkli zemini ve lekeleri beyaza çeker, soluk yazıyı koyulaştırır"
+        />
+        <Toggle
+          checked={!!q.removeNumber}
+          onChange={(v) => edit({ removeNumber: v })}
+          label={
+            <span className="inline-flex items-center gap-1.5">
+              <Hash size={14} className="text-brand-500" /> Eski soru numarasını sil
+            </span>
+          }
+          hint={
+            q.removeNumber ? (
+              q.numberRemoved ? (
+                <span className="inline-flex items-center gap-1 text-emerald-600">
+                  <CheckCircle2 size={12} /> Kaynaktaki numara bulundu ve silindi
+                </span>
+              ) : (
+                'Numara bulunamadı — gerekirse “Kırp” ile elle kes'
+              )
+            ) : (
+              'Kaynaktaki “2.” gibi numarayı kaldırır'
+            )
+          }
+        />
         <Toggle
           checked={q.trim}
           onChange={(v) => edit({ trim: v })}

@@ -23,6 +23,12 @@ export interface Question {
   /** Kaynak çözünürlüğü — baskı boyutu hesabında kullanılır. */
   dpi: number;
   trim: boolean;
+  /** Arka planı temizle (zemin → beyaz). Eski kayıtlarda yok → false. */
+  cleanBg?: boolean;
+  /** Kaynaktaki soru numarasını sil. */
+  removeNumber?: boolean;
+  /** Son işlemde kaynaktaki numara bulunup silindi mi (bilgi amaçlı). */
+  numberRemoved?: boolean;
   rotation: Rotation;
   /** Orijinal görsel üzerinde ek kırpma (normalize). */
   crop: NormRect | null;
