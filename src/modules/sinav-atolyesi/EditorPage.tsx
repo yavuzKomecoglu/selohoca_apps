@@ -359,7 +359,10 @@ function Editor() {
         <main ref={paperRef} className={cx('bg-dots scroll-thin relative min-w-0 flex-1 overflow-auto lg:block', tab === 'paper' ? 'block' : 'hidden')}>
           {codesForPreview.length > 1 && (
             <div className="sticky top-2 z-10 flex justify-center md:hidden">
-              <Segmented<BookletCode> className="shadow-md" value={activeCode} onChange={setPreviewCode} options={codesForPreview.map((c) => ({ value: c, label: `${c} kitapçığı` }))} />
+              <div className="flex items-center gap-2 rounded-2xl bg-white/90 py-1 pl-3 pr-1 shadow-md ring-1 ring-ink-200 backdrop-blur">
+                <span className="text-xs font-semibold text-ink-500">Kitapçık</span>
+                <Segmented<BookletCode> value={activeCode} onChange={setPreviewCode} options={codesForPreview.map((c) => ({ value: c, label: c }))} />
+              </div>
             </div>
           )}
           <div style={{ minWidth: 210 * k + 32 }}>

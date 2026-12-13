@@ -154,7 +154,7 @@ export function Segmented<T extends string | number>({
           title={o.title}
           onClick={() => onChange(o.value)}
           className={cx(
-            'flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold transition-all',
+            'flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-semibold transition-all',
             o.value === value ? 'bg-white text-brand-700 shadow-sm' : 'text-ink-500 hover:text-ink-800',
           )}
         >

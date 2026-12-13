@@ -1,13 +1,28 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { marked } from 'marked';
+import { Marked, type Tokens } from 'marked';
 import { ArrowLeft, Printer } from 'lucide-react';
 import { Logo } from '../components/Logo';
 import { Button, IconButton } from '../components/ui';
 import guide from '../../docs/kilavuz/sinav-atolyesi-kullanim-kilavuzu.md?raw';
 
+const headingId = (t: string) =>
+  t
+    .toLocaleLowerCase('tr-TR')
+    .trim()
+    .replace(/[^\p{L}\p{N}\s-]/gu, '')
+    .replace(/\s+/g, '-');
+
+const md = new Marked({
+  renderer: {
+    heading(this: { parser: { parseInline: (t: Tokens.Heading['tokens']) => string } }, h: Tokens.Heading) {
+      return `<h${h.depth} id="${headingId(h.text)}">${this.parser.parseInline(h.tokens)}</h${h.depth}>`;
+    },
+  },
+});
+
 export default function GuidePage() {
-  const html = useMemo(() => marked.parse(guide, { async: false }) as string, []);
+  const html = useMemo(() => md.parse(guide, { async: false }) as string, []);
   return (
     <div className="min-h-full bg-white">
       <header className="sticky top-0 z-10 border-b border-ink-200 bg-white/90 backdrop-blur print:hidden">
