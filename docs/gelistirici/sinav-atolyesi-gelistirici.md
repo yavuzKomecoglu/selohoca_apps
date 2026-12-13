@@ -318,7 +318,32 @@ Alternatif olarak GitHub deposunu Vercel'e bağlayın; her push otomatik dağıt
 
 ---
 
-## 12. Bilinen sınırlar ve yol haritası
+## 12. Sürümleme
+
+- **Tek kaynak `package.json` içindeki `version` alanıdır.** `vite.config.ts` bu alanı `__APP_VERSION__` olarak, derleme zamanını da `__BUILD_DATE__` olarak koda gömer. Bunları `src/lib/version.ts` dışa aktarır.
+- **Son kullanıcı sürümü sayfaların en altında görür** (`AppFooter`). Editörde sürüm, ayarlar panelinin altında ve kısayollar penceresinde gösterilir (`VersionTag`).
+- **Sürüm notları** kök dizindeki `CHANGELOG.md` dosyasındadır ve uygulamada `/surum-notlari` sayfasında açılır.
+- **Anlamsal sürümleme:**
+  - Hata düzeltmesi → yama (`0.2.1`)
+  - Yeni özellik → ara sürüm (`0.3.0`)
+  - Büyük/uyumsuz değişiklik → ana sürüm (`1.0.0`)
+
+### Yeni sürüm çıkarma adımları
+
+```bash
+# 1) CHANGELOG.md'nin en üstüne yeni sürüm başlığını ve maddeleri ekle
+# 2) Sürümü artır (git etiketi elle atılır)
+npm version 0.3.0 --no-git-tag-version
+# 3) Kontrol et
+npm test && npm run build
+# 4) Commit + etiket + yayın
+git commit -am "v0.3.0: …"
+git tag -a v0.3.0 -m "v0.3.0"
+git push && git push --tags
+npx vercel@latest --prod
+```
+
+## 13. Bilinen sınırlar ve yol haritası
 
 ### Bilinen sınırlar
 

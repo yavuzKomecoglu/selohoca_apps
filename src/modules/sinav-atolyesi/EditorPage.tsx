@@ -22,6 +22,7 @@ import {
 import { Button, IconButton, Kbd, Modal, Segmented, Spinner, cx } from '../../components/ui';
 import { NotFoundPage } from '../../pages/NotFoundPage';
 import { LogoMark } from '../../components/Logo';
+import { VersionTag } from '../../components/AppFooter';
 import { useElementSize } from '../../hooks/useElementSize';
 import { downloadBlob } from '../../lib/download';
 import { useEditor } from './store';
@@ -437,6 +438,9 @@ function Editor() {
           ) : (
             <ExamSettings />
           )}
+          <div className="mt-auto border-t border-ink-100 px-4 py-3 text-center">
+            <VersionTag />
+          </div>
         </aside>
       </div>
 
@@ -503,7 +507,10 @@ function Editor() {
               <Kbd>{k}</Kbd>
             </div>
           ))}
-          <p className="pt-2 text-xs text-ink-400">Mac’te Ctrl yerine ⌘ kullanabilirsin.</p>
+          <p className="flex items-center justify-between pt-2 text-xs text-ink-400">
+            <span>Mac’te Ctrl yerine ⌘ kullanabilirsin.</span>
+            <VersionTag />
+          </p>
         </div>
       </Modal>
     </div>

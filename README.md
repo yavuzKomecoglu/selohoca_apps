@@ -16,6 +16,10 @@ npm test          # birim testleri
 npm run build     # production build (dist/)
 ```
 
+## Sürüm
+
+Güncel sürüm `package.json` dosyasındadır ve uygulamada her sayfanın altında görünür. Yeni sürüm çıkarma adımları geliştirici dokümanının *Sürümleme* bölümündedir.
+
 ## Yayınlama
 
 Vercel'e hazırdır (`vercel.json`):
@@ -31,6 +35,7 @@ vercel --prod
 | [Kullanım kılavuzu](docs/kilavuz/sinav-atolyesi-kullanim-kilavuzu.md) | Öğretmenler için adım adım kullanım (uygulamada `/kilavuz`) |
 | [Geliştirici dokümanı](docs/gelistirici/sinav-atolyesi-gelistirici.md) | Mimari, veri modeli, mizanpaj motoru, yeni modül ekleme, test, dağıtım |
 | [Analiz dokümanı](docs/sinav-atolyesi-analiz.md) | Ürün kapsamı ve kararların gerekçeleri |
+| [Sürüm notları](CHANGELOG.md) | Sürümler ve değişiklikler (uygulamada `/surum-notlari`) |
 
 ## Lisanslar
 

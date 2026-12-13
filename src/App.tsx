@@ -27,6 +27,7 @@ export function App() {
           <Route path="/sinav-atolyesi" element={<ExamsPage />} />
           <Route path="/sinav-atolyesi/:id" element={<EditorPage />} />
           <Route path="/kilavuz" element={<GuidePage />} />
+          <Route path="/surum-notlari" element={<GuidePage doc="changelog" />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </Suspense>

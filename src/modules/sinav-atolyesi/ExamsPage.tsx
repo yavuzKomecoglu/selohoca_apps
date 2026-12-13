@@ -7,6 +7,7 @@ import { Button, IconButton, Modal, TextInput, cx } from '../../components/ui';
 import { collectGarbage, deleteExam, getExam, listExams, loadTemplate, saveExam } from '../../lib/db';
 import { downloadBlob } from '../../lib/download';
 import { timeAgo } from '../../lib/format';
+import { AppFooter } from '../../components/AppFooter';
 import { uid } from '../../lib/id';
 import { createExam } from './defaults';
 import { exportProject, importProject } from './core/projectFile';
@@ -77,7 +78,7 @@ export default function ExamsPage() {
   };
 
   return (
-    <div className="min-h-full">
+    <div className="flex min-h-full flex-col">
       <header className="sticky top-0 z-20 border-b border-ink-200 bg-white/85 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 sm:px-6">
           <Link to="/" className="sm:hidden">
@@ -98,7 +99,7 @@ export default function ExamsPage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6">
         <div className="mb-5 flex items-end justify-between gap-3">
           <div>
             <h1 className="text-2xl font-extrabold tracking-tight text-ink-900">Sınavlarım</h1>
@@ -135,6 +136,7 @@ export default function ExamsPage() {
           </div>
         )}
       </main>
+      <AppFooter className="pb-8" />
 
       <Modal
         open={!!nameDialog}

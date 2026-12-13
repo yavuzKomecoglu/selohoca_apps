@@ -8,6 +8,7 @@ import { listExams, loadTemplate, saveExam } from '../lib/db';
 import { createExam } from '../modules/sinav-atolyesi/defaults';
 import type { ExamSummary } from '../modules/sinav-atolyesi/types';
 import { timeAgo } from '../lib/format';
+import { AppFooter } from '../components/AppFooter';
 
 export function HomePage() {
   const [recent, setRecent] = useState<ExamSummary[] | null>(null);
@@ -128,6 +129,7 @@ export function HomePage() {
           <ShieldCheck size={14} /> Tüm çalışmaların yalnızca bu tarayıcıda saklanır; hiçbir dosya sunucuya gönderilmez.
         </p>
       </main>
+      <AppFooter className="pb-8" />
     </div>
   );
 }
