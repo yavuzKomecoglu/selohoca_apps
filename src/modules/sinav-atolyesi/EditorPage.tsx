@@ -40,6 +40,7 @@ import { QuestionList } from './components/QuestionList';
 import { QuestionSettings } from './components/QuestionSettings';
 import { ExamSettings } from './components/ExamSettings';
 import { ExportDialog } from './components/ExportDialog';
+import { track } from '../../lib/analytics';
 
 const PdfImportModal = lazy(() => import('./components/PdfImportModal').then((m) => ({ default: m.PdfImportModal })));
 
@@ -116,7 +117,7 @@ function Editor() {
 
   // ---- Görsel ekleme ----
   const addFiles = useCallback(
-    async (files: File[]) => {
+    async (files: File[], source: 'file' | 'paste' | 'drop' = 'file') => {
       const pdf = files.find(isPdfFile);
       if (pdf) {
         setPdfOpen({ file: pdf });
@@ -141,6 +142,7 @@ function Editor() {
           setImporting((n) => n - 1);
         }
         addQuestions(qs);
+        track('questions_added', { source, count: qs.length, numbers_removed: qs.filter((q) => q.numberRemoved).length, clean_bg: prefs.cleanBg, trim: prefs.trim, remove_number: prefs.removeNumber });
         const nr = qs.filter((q) => q.numberRemoved).length;
         toast.success((qs.length === 1 ? 'Soru eklendi' : `${qs.length} soru eklendi`) + (nr ? ` · ${nr} eski numara silindi` : ''));
       } catch (e) {
@@ -161,7 +163,7 @@ function Editor() {
       const files = Array.from(e.clipboardData?.files ?? []);
       if (files.length) {
         e.preventDefault();
-        void addFiles(files);
+        void addFiles(files, 'paste');
       }
     };
     window.addEventListener('paste', onPaste);
@@ -187,7 +189,7 @@ function Editor() {
       e.preventDefault();
       depth = 0;
       setDragging(false);
-      void addFiles(Array.from(e.dataTransfer!.files));
+      void addFiles(Array.from(e.dataTransfer!.files), 'drop');
     };
     window.addEventListener('dragenter', enter);
     window.addEventListener('dragleave', leave);
@@ -246,6 +248,7 @@ function Editor() {
       } else if (q && (e.key === 'Delete' || (e.key === 'Backspace' && e.shiftKey))) {
         e.preventDefault();
         removeQuestion(q.id);
+        track('question_deleted');
         toast('Soru silindi', { action: { label: 'Geri al', onClick: () => undo() } });
       } else if (q && e.key === 'Backspace') {
         e.preventDefault();
@@ -266,6 +269,7 @@ function Editor() {
 
   const backup = async () => {
     downloadBlob(await exportProject(exam), `${slugify(exam.name) || 'sinav'}.selo.json`);
+    track('exam_backup_downloaded', { place: 'editor' });
     toast.success('Yedek dosyası indirildi');
   };
 

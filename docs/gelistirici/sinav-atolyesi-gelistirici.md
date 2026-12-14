@@ -318,7 +318,41 @@ Alternatif olarak GitHub deposunu Vercel'e bağlayın; her push otomatik dağıt
 
 ---
 
-## 12. Sürümleme
+## 12. Analitik (PostHog)
+
+`src/lib/analytics.ts` anonim kullanım analitiğini yönetir.
+
+- **Proje:** PostHog AB bölgesi (`eu.i.posthog.com`), proje ID `398930`. Panel: https://eu.posthog.com/project/398930
+- **Anahtar:** `VITE_POSTHOG_KEY` (`phc_…` proje anahtarı; tarayıcıda çalışmak üzere tasarlanmış, herkese açık bir anahtardır) ve `VITE_POSTHOG_HOST`. İkisi de **yalnızca Vercel production** ortam değişkeni olarak tanımlıdır (`vercel env ls`).
+  - Yerel geliştirmede ve yerel derlemelerde anahtar olmadığı için analitik **tamamen kapalıdır**; testler veri göndermez.
+  - Gerekirse `.env.example` dosyasını `.env.local` olarak kopyalayın.
+- **Gizlilik yapılandırması:**
+  - Kapalı: `autocapture`, `rageclick`, ısı haritası, dead click, oturum kaydı, anketler.
+  - Ayarlar: `person_profiles: 'identified_only'` (`identify` çağrılmaz, kişi profili oluşmaz), `respect_dnt: true`, `persistence: 'localStorage'`.
+  - Açık: sayfa görüntüleme (`history_change`), sayfadan çıkış ve hata yakalama (`capture_exceptions`).
+  - Her olaya `app_version` süper özelliği eklenir.
+- **Yükleme:** `posthog-js` boşta (`requestIdleCallback`) tembel yüklenir. O ana kadarki olaylar kuyruğa alınır (en fazla 100).
+- **Olaylar:** Tümü tiplidir; `AnalyticsEvents` arayüzünde listelenir. Yeni bir olay eklerken önce oraya ekleyin, sonra `track('olay_adi', {...})` çağırın.
+
+  | Olay | Özellikler |
+  |---|---|
+  | `exam_created` | `source` |
+  | `exam_duplicated`, `exam_imported`, `exam_deleted` | `exam_deleted` için `question_count` |
+  | `exam_backup_downloaded` | `place` |
+  | `pdf_opened` | `pages` |
+  | `pdf_open_failed` | — |
+  | `questions_added` | `source` (pdf/file/paste/drop), `count`, `numbers_removed` ve temizlik tercihleri |
+  | `question_deleted` | — |
+  | `question_edited` | `action`, `value` |
+  | `booklets_reshuffled` | — |
+  | `booklets_exported` | `booklet_count`, `include_key`, `zip`, `question_count`, `missing_answers`, `columns` |
+  | `booklets_export_failed` | — |
+  | `import_pref_changed` | `pref`, `value` |
+
+- **Kural:** Olay özelliklerine kullanıcı içeriği (sınav adı, okul adı, dosya adı, görsel) **asla** eklenmez.
+- **Öneri:** PostHog proje ayarlarında *Discard client IP data* seçeneğini açın.
+
+## 13. Sürümleme
 
 - **Tek kaynak `package.json` içindeki `version` alanıdır.** `vite.config.ts` bu alanı `__APP_VERSION__` olarak, derleme zamanını da `__BUILD_DATE__` olarak koda gömer. Bunları `src/lib/version.ts` dışa aktarır.
 - **Son kullanıcı sürümü sayfaların en altında görür** (`AppFooter`). Editörde sürüm, ayarlar panelinin altında ve kısayollar penceresinde gösterilir (`VersionTag`).
@@ -343,7 +377,7 @@ git push && git push --tags
 npx vercel@latest --prod
 ```
 
-## 13. Bilinen sınırlar ve yol haritası
+## 14. Bilinen sınırlar ve yol haritası
 
 ### Bilinen sınırlar
 

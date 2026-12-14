@@ -8,6 +8,17 @@ Selo Hoca'daki değişiklikler burada listelenir. Sürüm numaraları [anlamsal 
 | **Ara sürüm** | `0.3.0` | Yeni özellik |
 | **Ana sürüm** | `1.0.0` | Büyük, geriye uyumsuz değişiklik |
 
+## v0.3.0 — 14 Aralık 2026
+
+### Yeni
+
+- **Anonim kullanım istatistikleri (PostHog, AB sunucuları).** Hangi özelliklerin kullanıldığını görüp uygulamayı geliştirmek için toplanır. Örnek olaylar: "soru eklendi", "kitapçık indirildi", "PDF açıldı".
+  - **Gönderilenler:** Yalnızca olay adları, sayılar ve sayfa geçişleri.
+  - **Asla gönderilmeyenler:** Sınav adları, sorular, PDF'ler ve görseller.
+  - **Kapalı olanlar:** Oturum kaydı ve otomatik tıklama takibi.
+  - Tarayıcıdaki "Do Not Track" ayarına uyulur.
+- Uygulama hataları otomatik raporlanır; sorunlar daha hızlı düzeltilebilir.
+
 ## v0.2.0 — 13 Aralık 2026
 
 ### Yeni

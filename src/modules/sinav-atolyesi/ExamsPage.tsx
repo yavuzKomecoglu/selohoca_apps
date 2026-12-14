@@ -13,6 +13,7 @@ import { createExam } from './defaults';
 import { exportProject, importProject } from './core/projectFile';
 import { slugify } from './core/slug';
 import type { ExamSummary } from './types';
+import { track } from '../../lib/analytics';
 
 export default function ExamsPage() {
   const [exams, setExams] = useState<ExamSummary[] | null>(null);
@@ -34,6 +35,7 @@ export default function ExamsPage() {
     if (nameDialog.mode === 'new') {
       const exam = createExam(name, loadTemplate());
       await saveExam(exam);
+      track('exam_created', { source: 'exams_page' });
       navigate(`/sinav-atolyesi/${exam.id}`);
     } else if (nameDialog.id) {
       const exam = await getExam(nameDialog.id);
@@ -48,6 +50,7 @@ export default function ExamsPage() {
     if (!exam) return;
     const now = Date.now();
     await saveExam({ ...exam, id: uid(), name: `${exam.name} (kopya)`, createdAt: now, updatedAt: now });
+    track('exam_duplicated');
     toast.success('Sınavın kopyası oluşturuldu');
     refresh();
   };
@@ -56,12 +59,14 @@ export default function ExamsPage() {
     const exam = await getExam(id);
     if (!exam) return;
     downloadBlob(await exportProject(exam), `${slugify(exam.name) || 'sinav'}.selo.json`);
+    track('exam_backup_downloaded', { place: 'exams_page' });
   };
 
   const onImport = async (f: File | undefined) => {
     if (!f) return;
     try {
       const exam = await importProject(f);
+      track('exam_imported');
       toast.success(`“${exam.name}” içe aktarıldı`);
       refresh();
     } catch (e) {
@@ -72,6 +77,7 @@ export default function ExamsPage() {
   const doDelete = async () => {
     if (!confirmDelete) return;
     await deleteExam(confirmDelete.id);
+    track('exam_deleted', { question_count: confirmDelete.questionCount });
     toast.success('Sınav silindi');
     setConfirmDelete(null);
     refresh();

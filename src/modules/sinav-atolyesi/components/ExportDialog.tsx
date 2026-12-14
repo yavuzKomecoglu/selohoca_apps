@@ -8,6 +8,7 @@ import { slugify } from '../core/slug';
 import { newSeed } from '../defaults';
 import { useEditor } from '../store';
 import { BOOKLET_CODES, type BookletCode } from '../types';
+import { track } from '../../../lib/analytics';
 
 export function ExportDialog({ open, onClose, overflowCount }: { open: boolean; onClose: () => void; overflowCount: number }) {
   const exam = useEditor((s) => s.exam)!;
@@ -30,6 +31,7 @@ export function ExportDialog({ open, onClose, overflowCount }: { open: boolean; 
 
   const reshuffle = () => {
     commit((e) => ({ ...e, booklets: { ...e.booklets, seed: newSeed() } }));
+    track('booklets_reshuffled');
     toast.success('Kitapçıklar yeniden karıştırıldı');
   };
 
@@ -49,10 +51,12 @@ export function ExportDialog({ open, onClose, overflowCount }: { open: boolean; 
           await new Promise((r) => setTimeout(r, 350));
         }
       }
+      track('booklets_exported', { booklet_count: booklets.length, include_key: includeKey, zip: zip && files.length > 1, question_count: exam.questions.length, missing_answers: missing, columns: exam.layout.columns });
       toast.success(`${files.length} dosya indirildi`);
       onClose();
     } catch (e) {
       console.error(e);
+      track('booklets_export_failed');
       toast.error('PDF oluşturulamadı: ' + ((e as Error).message || 'bilinmeyen hata'));
     } finally {
       setBusy(null);

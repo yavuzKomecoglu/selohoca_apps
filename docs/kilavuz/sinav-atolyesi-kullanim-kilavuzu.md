@@ -305,6 +305,12 @@ Mac'te **Ctrl** yerine **⌘** kullanabilirsin.
 **Sorularım internete yükleniyor mu?**
 Hayır. PDF'ler ve görseller tamamen senin tarayıcında işlenir. Hiçbir dosya bir sunucuya gönderilmez.
 
+**Hangi veriler toplanıyor?**
+Uygulamayı geliştirmek için **anonim kullanım istatistikleri** toplanır. Örneğin "bir soru eklendi", "3 kitapçık indirildi", "PDF açıldı (12 sayfa)" gibi olaylar ve sayfa geçişleri.
+- Sınav adların, soruların, PDF'lerin ve görsellerin **asla** gönderilmez.
+- Ekran kaydı ya da tıklama takibi **yapılmaz**. Kimliğin de bilinmez.
+- Tarayıcında "İzleme yapma" (Do Not Track) ayarı açıksa hiçbir istatistik gönderilmez.
+
 **Başka bilgisayarda sınavımı göremiyorum.**
 Sınavlar tarayıcıya özeldir. Yedek indir → diğer bilgisayarda İçe aktar adımlarını kullan.
 

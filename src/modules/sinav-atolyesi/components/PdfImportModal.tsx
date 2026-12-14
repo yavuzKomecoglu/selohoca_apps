@@ -14,6 +14,7 @@ import { PDF_CROP_DPI } from '../defaults';
 import { useEditor } from '../store';
 import { SelectionOverlay } from './SelectionOverlay';
 import type { NormRect } from '../types';
+import { track } from '../../../lib/analytics';
 
 export function PdfImportModal({ initialFile, onClose }: { initialFile?: File; onClose: () => void }) {
   const [doc, setDoc] = useState<PDFDocumentProxy | null>(null);
@@ -26,6 +27,7 @@ export function PdfImportModal({ initialFile, onClose }: { initialFile?: File; o
   const [sel, setSel] = useState<NormRect | null>(null);
   const [prefs, setPrefsState] = useState<ImportPrefs>(loadImportPrefs);
   const setPrefs = (p: ImportPrefs) => {
+    (Object.keys(p) as (keyof ImportPrefs)[]).forEach((k) => p[k] !== prefs[k] && track('import_pref_changed', { pref: k, value: p[k] }));
     setPrefsState(p);
     saveImportPrefs(p);
   };
@@ -51,9 +53,11 @@ export function PdfImportModal({ initialFile, onClose }: { initialFile?: File; o
       setDoc(d);
       setFileName(f.name);
       setPageNum(1);
+      track('pdf_opened', { pages: d.numPages });
       setSel(null);
     } catch (e) {
       setError((e as Error).message);
+      track('pdf_open_failed');
     } finally {
       setLoading(false);
     }
@@ -167,6 +171,7 @@ export function PdfImportModal({ initialFile, onClose }: { initialFile?: File; o
       const canvas = await renderRegion(page, sel, PDF_CROP_DPI);
       const q = await questionFromCanvas(canvas, { ...prefs, dpi: PDF_CROP_DPI, source: { fileName, page: pageNum, rect: sel } });
       addQuestions([q]);
+      track('questions_added', { source: 'pdf', count: 1, numbers_removed: q.numberRemoved ? 1 : 0, clean_bg: prefs.cleanBg, trim: prefs.trim, remove_number: prefs.removeNumber, auto_snap: prefs.autoSnap });
       setAdded((n) => n + 1);
       setSel(null);
       toast.success(q.numberRemoved ? 'Soru eklendi · eski numarası silindi' : 'Soru eklendi', { duration: 1400 });

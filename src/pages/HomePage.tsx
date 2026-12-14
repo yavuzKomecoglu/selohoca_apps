@@ -9,6 +9,7 @@ import { createExam } from '../modules/sinav-atolyesi/defaults';
 import type { ExamSummary } from '../modules/sinav-atolyesi/types';
 import { timeAgo } from '../lib/format';
 import { AppFooter } from '../components/AppFooter';
+import { track } from '../lib/analytics';
 
 export function HomePage() {
   const [recent, setRecent] = useState<ExamSummary[] | null>(null);
@@ -21,6 +22,7 @@ export function HomePage() {
   const quickNew = async () => {
     const exam = createExam('Yeni Sınav', loadTemplate());
     await saveExam(exam);
+    track('exam_created', { source: 'home' });
     navigate(`/sinav-atolyesi/${exam.id}`);
   };
 
@@ -126,7 +128,7 @@ export function HomePage() {
         )}
 
         <p className="mt-12 flex items-center justify-center gap-2 text-center text-xs text-ink-400">
-          <ShieldCheck size={14} /> Tüm çalışmaların yalnızca bu tarayıcıda saklanır; hiçbir dosya sunucuya gönderilmez.
+          <ShieldCheck size={14} className="shrink-0" /> Sınavların, PDF’lerin ve görsellerin yalnızca bu tarayıcıda kalır, hiçbir sunucuya gönderilmez. Uygulamayı geliştirmek için yalnızca anonim kullanım istatistikleri toplanır.
         </p>
       </main>
       <AppFooter className="pb-8" />

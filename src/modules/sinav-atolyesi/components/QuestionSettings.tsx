@@ -8,6 +8,7 @@ import { LIMITS, LOW_DPI_WARNING } from '../defaults';
 import { cloneQuestion, reprocess } from '../core/questionFactory';
 import { ANSWER_OPTIONS, type BreakBefore, type Question, type Rotation } from '../types';
 import { CropModal } from './CropModal';
+import { track } from '../../../lib/analytics';
 
 export function QuestionSettings({ q, index, overflow, printedWidthMm }: { q: Question; index: number; overflow: boolean; printedWidthMm?: number }) {
   const exam = useEditor((s) => s.exam)!;
@@ -29,6 +30,7 @@ export function QuestionSettings({ q, index, overflow, printedWidthMm }: { q: Qu
       const next = { ...q, ...patch };
       const r = await reprocess(next);
       update(q.id, { ...patch, ...r });
+      trackEdit(patch);
     } catch (e) {
       toast.error((e as Error).message);
     } finally {
@@ -48,6 +50,7 @@ export function QuestionSettings({ q, index, overflow, printedWidthMm }: { q: Qu
 
   const del = () => {
     remove(q.id);
+    track('question_deleted');
     toast('Soru silindi', { action: { label: 'Geri al', onClick: () => undo() } });
   };
 
@@ -233,6 +236,15 @@ export function QuestionSettings({ q, index, overflow, printedWidthMm }: { q: Qu
       )}
     </div>
   );
+}
+
+function trackEdit(patch: Partial<Pick<Question, 'rotation' | 'crop' | 'trim' | 'cleanBg' | 'removeNumber'>>) {
+  if ('cleanBg' in patch && 'rotation' in patch) track('question_edited', { action: 'reset' });
+  else if ('rotation' in patch) track('question_edited', { action: 'rotate' });
+  else if ('crop' in patch) track('question_edited', { action: 'crop' });
+  else if ('cleanBg' in patch) track('question_edited', { action: 'clean_bg', value: !!patch.cleanBg });
+  else if ('removeNumber' in patch) track('question_edited', { action: 'remove_number', value: !!patch.removeNumber });
+  else if ('trim' in patch) track('question_edited', { action: 'trim', value: !!patch.trim });
 }
 
 function ToolBtn({ label, children, ...rest }: React.ButtonHTMLAttributes<HTMLButtonElement> & { label: string }) {
